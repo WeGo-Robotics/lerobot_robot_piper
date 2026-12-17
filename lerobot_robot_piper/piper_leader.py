@@ -63,8 +63,6 @@ class PiperLeader(Teleoperator):
     def connect(self, calibrate: bool = True) -> None:
         self.bus.connect()
         logger.info(f"{self} connected.")
-        self.bus.enable_torque()
-        logger.info(f"{self} torque on.")
 
     @property
     def is_calibrated(self) -> bool:
@@ -99,5 +97,4 @@ class PiperLeader(Teleoperator):
         pass
 
     def disconnect(self) -> None:
-        self.bus.disable_torque()
-        self.bus.disconnect()
+        self.bus.disconnect(disable_torque=False)

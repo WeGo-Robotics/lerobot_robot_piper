@@ -407,23 +407,29 @@ class CalibrationUI:
         def worker():
             try:
                 if name == "gripper":
-                    # Gripper uses GripperCtrl with set_zero=0xAE
+                    # Gripper uses GripperCtrl (0x159) with set_zero=0xAE;
+                    # 0x476 only acknowledges 0x4XX set commands.
                     self.piper.GripperCtrl(0, 1000, 0x01, 0xAE)
+                    time.sleep(0.5)
+                    result = "Sent"
                 else:
-                    # Joint uses JointConfig with set_zero=0xAE
+                    # Clear any cached 0x476 response before sending JointConfig (0x475)
+                    self.piper.ClearRespSetInstruction()
                     self.piper.JointConfig(joint_num=motor_num, set_zero=0xAE)
+                    time.sleep(0.5)
 
-                time.sleep(0.5)
-
-                # Check response
-                resp = self.piper.GetRespInstruction()
-                flag = resp.instruction_response.is_set_zero_successfully
-                if flag == 1:
-                    result = "OK"
-                elif flag == 0:
-                    result = "Failed"
-                else:
-                    result = "Sent"  # no explicit response but command was sent
+                    # Check response specifically for 0x475 (instruction_index == 0x75)
+                    resp = self.piper.GetRespInstruction().instruction_response
+                    if resp.instruction_index == 0x75:
+                        flag = resp.is_set_zero_successfully
+                        if flag == 1:
+                            result = "OK"
+                        elif flag == 0:
+                            result = "Failed"
+                        else:
+                            result = "Sent"
+                    else:
+                        result = "Sent"  # no matching 0x475 ack received
 
                 self.root.after(0, lambda: self._status_labels[name].set(result))
                 self.root.after(0, lambda: self._status_var.set(
